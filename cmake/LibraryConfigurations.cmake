@@ -222,6 +222,8 @@ endif ()
 
 set(LIBS_PRIVATE ${LIBS_PRIVATE} ${OPENAL_LIBRARY})
 
-if (${PLATFORM} MATCHES "Desktop")
+if (${PLATFORM} MATCHES "Desktop" AND NOT UWP_COMPAT)
     set(LIBS_PRIVATE ${LIBS_PRIVATE} glfw)
+elseif (UWP_COMPAT)
+    set(LIBS_PRIVATE ${LIBS_PRIVATE} GLFW3)
 endif ()

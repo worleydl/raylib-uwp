@@ -56,16 +56,6 @@ endif ()
 
 add_library(raylib ${raylib_sources} ${raylib_public_headers})
 
-if(UWP_COMPAT)
-    # workaround mingw adding lib prefix to bin
-    set_target_properties(raylib PROPERTIES
-        PREFIX ""
-        IMPORT_PREFIX ""
-    )
-
-    add_compile_definitions(_UWP)
-endif()
-
 if (NOT BUILD_SHARED_LIBS)
     MESSAGE(STATUS "Building raylib static library")
     add_library(raylib_static ALIAS raylib)
