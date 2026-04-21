@@ -51,6 +51,11 @@
 #include "GLFW/glfw3.h"         // GLFW3 library: Windows, OpenGL context and Input management
                                 // NOTE: GLFW3 already includes gl.h (OpenGL) headers
 
+#ifdef _UWP
+extern __declspec(dllimport) void uwp_GetScreenSize(int* x, int* y);
+extern __declspec(dllimport) void uwp_SetScreenSize(int x, int y);
+#endif
+
 // Support retrieving native window handlers
 #if defined(_WIN32)
     #if !defined(HWND) && !defined(_MSVC_LANG)
@@ -1600,6 +1605,7 @@ int InitPlatform(void)
     // NOTE: Keeping original screen size for toggle
     if (FLAG_IS_SET(CORE.Window.flags, FLAG_FULLSCREEN_MODE))
     {
+#ifndef _UWP
         // NOTE: Fullscreen applications default to the primary monitor
         GLFWmonitor *monitor = glfwGetPrimaryMonitor();
         if (!monitor)
@@ -1614,6 +1620,13 @@ int InitPlatform(void)
         // Default display resolution to that of the current mode
         CORE.Window.display.width = mode->width;
         CORE.Window.display.height = mode->height;
+#else
+        GLFWmonitor *monitor = NULL;
+        int uwp_x, uwp_y;
+        uwp_GetScreenSize(&uwp_x, &uwp_y);
+        CORE.Window.display.width = uwp_x;
+        CORE.Window.display.height = uwp_y;
+#endif
 
         // Check if user requested some screen size
         if ((CORE.Window.screen.width == 0) || (CORE.Window.screen.height == 0))
@@ -1663,6 +1676,7 @@ int InitPlatform(void)
         int monitorIndex = GetCurrentMonitor();
         GLFWmonitor **monitors = glfwGetMonitors(&monitorCount);
 
+#ifndef _UWP
         if (monitorIndex < monitorCount)
         {
             GLFWmonitor *monitor = monitors[monitorIndex];
@@ -1685,6 +1699,17 @@ int InitPlatform(void)
             TRACELOG(LOG_WARNING, "GLFW: Failed to determine Monitor to center Window");
             return -1;
         }
+#else
+        int uwp_x, uwp_y;
+        uwp_GetScreenSize(&uwp_x, &uwp_y);
+        CORE.Window.display.width = uwp_x;
+        CORE.Window.display.height = uwp_y;
+
+        if (CORE.Window.screen.width == 0) CORE.Window.screen.width = CORE.Window.display.width;
+        if (CORE.Window.screen.height == 0) CORE.Window.screen.height = CORE.Window.display.height;
+        uwp_SetScreenSize(CORE.Window.screen.width, CORE.Window.screen.height); // mesa libuwp bridge hint
+        glfwSetWindowSize(platform.handle, CORE.Window.screen.width, CORE.Window.screen.height);
+#endif
 
         // NOTE: Not considering scale factor now, considered below
         CORE.Window.render.width = CORE.Window.screen.width;
@@ -1760,6 +1785,7 @@ int InitPlatform(void)
         TRACELOG(LOG_INFO, "    > Viewport offsets: %i, %i", CORE.Window.renderOffset.x, CORE.Window.renderOffset.y);
         //TRACELOG(LOG_INFO, "    > Content Scaling: %.2f, %.2f", scaleDpi.x, scaleDpi.y);
 
+#ifndef _UWP
         // Try to center window on screen but avoiding window-bar outside of screen
         int monitorCount = 0;
         int monitorIndex = GetCurrentMonitor();
@@ -1784,6 +1810,7 @@ int InitPlatform(void)
         CORE.Window.position.y = monitorY + (monitorHeight - CORE.Window.render.height)/2;
     #endif
         SetWindowPosition(CORE.Window.position.x, CORE.Window.position.y);
+#endif // _UWP
 
         if (FLAG_IS_SET(CORE.Window.flags, FLAG_WINDOW_MINIMIZED)) MinimizeWindow();
     }
